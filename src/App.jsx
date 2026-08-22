@@ -1,16 +1,19 @@
-import { Button, Card, message, Select, Skeleton } from "antd"
+import { Button, Card, message, Select, Skeleton, Tooltip } from "antd"
 import axios from "axios"
+import { Copy } from "lucide-react"
 import { useEffect, useState } from "react"
 axios.defaults.baseURL = "http://localhost:8080"
 
 const App = () => {
   const [loading, setLoading] = useState({
     tones: false,
-    category: false
+    category: false,
+    dummyData: false
   })
 
   const [previousTones, setPreviousTones] = useState([]);
   const [previousCategories, setPreviousCategories] = useState([]);
+  const [dummyData, setDummyData] = useState(null);
   
   const [tone, setTone] = useState("")
   const [tones, setTones] = useState([]);
@@ -57,6 +60,36 @@ const App = () => {
         ...loading,
         category: false
       })
+    }
+  }
+
+  const fetchDummyData = async (value) => {
+    try {
+      setLoading({
+        ...loading,
+        dummyData: true
+      })
+      setCategory(value)
+      const {data} = await axios.get(`/ai/single-data?category=${category}`)
+      setDummyData(data);
+    } catch (err) {
+      message.error(err.message);
+    } finally {
+      setLoading({
+        ...loading,
+        dummyData: false
+      })
+    }
+  }
+
+  const copyData = (data) => {
+    try {
+      const str = JSON.stringify(data, null, 2);
+      navigator.clipboard.writeText(str);
+      // setCopiedData(copied)
+      message.success("Data copied !")
+    } catch (err) {
+      console.log("Error copying data:", err.message);
     }
   }
 
@@ -108,7 +141,7 @@ const App = () => {
               className="w-full"
               options={categories}
               value={category}
-              onChange={(value) => setCategory(value)}
+              onChange={fetchDummyData}
               showSearch
               popupRender={(dropdownmenu) => (
                 <>
@@ -122,27 +155,14 @@ const App = () => {
           }
         </Card>
 
-        <Card title="Dummy Data" hoverable>
+        <Card title="Dummy Data" extra={(dummyData && !loading.dummyData) && <Tooltip title="Copy to clipboard" className="hover:cursor-pointer!" onClick={() => copyData(dummyData)}><Copy className="w-4 h-4"/> </Tooltip>}>
           {
-            loading.category ?
+            loading.dummyData ?
             <Skeleton active />
             :
-            <Select 
-              size="large"
-              className="w-full"
-              options={previousCategories.map((category) => ({value: category, label: category}))}
-              value={category}
-              onChange={(value) => setCategory(value)}
-              showSearch
-              popupRender={(dropdownmenu) => (
-                <>
-                  {dropdownmenu}
-                  <div className="p-2 text-sm">
-                    <Button type="primary" onClick={fetchCategories}>Re-Generate</Button>
-                  </div>
-                </>
-              )}
-            />
+            <pre>
+              {dummyData && JSON.stringify(dummyData, null, 2)}
+            </pre>
           }
         </Card>
       </div>
